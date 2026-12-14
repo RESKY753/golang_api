@@ -1,9 +1,11 @@
 package models
 
-//struct NIlai kalau di php namanya class
-type Nilai struct{
-	Id 	   int64 `gorm:"primaryKey" json:"id"`
-	NamaSiswa 	string `gorm:"type:varchar(70)" json:"nama_siswa"`
-	Mapel 	   string `gorm:"type:enum('Matematika', 'Indonesia', 'Coding')" json:"mapel"`
-	Nilai 	   int16 `gorm:"type:integer" json:"nilai"`
+type Nilai struct {
+	Id      int64 `gorm:"primaryKey" json:"id"`
+	SiswaId int64 `json:"siswa_id"`
+	MapelId int64 `json:"mapel_id"`
+	Nilai   int16 `gorm:"type:integer" json:"nilai"`
+
+	Siswa Siswa `gorm:"foreignKey:SiswaId;references:Id" json:"siswa"`
+	Mapel Mapel `gorm:"foreignKey:MapelId;references:Id" json:"mapel"`
 }

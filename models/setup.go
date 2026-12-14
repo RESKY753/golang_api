@@ -15,7 +15,8 @@ func ConnectDatabase() {
 		panic(err)
 	}
 
-	database.AutoMigrate(&Nilai{})
-
+	if err := database.AutoMigrate(&Siswa{}, &Mapel{}, &Nilai{}); err != nil {
+	panic("Gagal migrate tabel: " + err.Error())
+}
 	DB = database
 }
