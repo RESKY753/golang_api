@@ -1,7 +1,6 @@
 package nilaicontroller // Mendefinisikan nama package agar bisa di-import oleh main.go
 
 import (
-	"encoding/json" // Library standar Go untuk mengelola tipe data JSON (seperti json.Number di fungsi Delete)
 	"net/http"      // Library standar Go untuk kode status HTTP (200 OK, 400 Bad Request, 404 Not Found, dll)
 
 	"github.com/RESKY753/golang_api/models" // Mengimpor folder models buatanmu agar bisa mengakses variabel DB dan struct Nilai
@@ -97,29 +96,14 @@ func Update(c *gin.Context) {
 
 // Delete: Menghapus data nilai dari database (DELETE /api/nilai/delete/:id)
 func Delete(c *gin.Context) {
-	var nilai models.Nilai // Menyiapkan struct Nilai sebagai penanda tabel mana yang akan dihapus datanya
 
-	// Membuat struct sementara (anonymous struct) khusus untuk menangkap input {"id": ...} dari JSON body
-	// Catatan: Karena di main.go rutenya memakai ':id' (/api/nilai/delete/:id), cara ini mewajibkan kamu tetap mengirim JSON body {"id": 1} di Postman
-	var input struct {
-		Id json.Number // json.Number memungkinkan input ID diterima baik berupa angka (1) maupun string ("1")
-	}
+	var nilai models.Nilai
+	id := c.Param("id") // Ambil ID langsung dari URL /api/nilai/delete/:id
 
-	// Membaca JSON body {"id": ...} ke dalam variabel 'input'
-	if err := c.ShouldBindJSON(&input); err != nil {
-		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"message": err.Error()})
-		return
-	}
-
-	id, _ := input.Id.Int64() // Mengonversi tipe json.Number menjadi angka bulat int64 (tanda '_' mengabaikan nilai error konversi)
-
-	// Delete(&nilai, id) = DELETE FROM nilais WHERE id = ?
-	// Jika RowsAffected == 0 (ID tidak ditemukan di tabel), kirim pesan gagal
 	if models.DB.Delete(&nilai, id).RowsAffected == 0 {
-		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"message": "tidak dapat menghapus data"})
+		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"message": "Tidak dapat menghapus data"})
 		return
 	}
 
-	// Mengirim pesan sukses jika data berhasil terhapus
-	c.JSON(http.StatusOK, gin.H{"message": "data berhasil dihapus"})
+	c.JSON(http.StatusOK, gin.H{"message": "Data berhasil dihapus"})
 }

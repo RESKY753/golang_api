@@ -2,7 +2,7 @@ package mapelcontroller
 
 import (
 	"net/http"
-	"encoding/json"
+	"strings"
 	"github.com/RESKY753/golang_api/models"
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -40,7 +40,7 @@ func Edit(c *gin.Context){
 	id := c.Param("id")
 
 
-		// First(&nilai, id) = SELECT * FROM nilais WHERE id = 5 LIMIT 1 (sekaligus memuat relasi Siswa & Mapel)
+		// First(&nilai, id) = SELECT * FROM nilais WHERE id = 5 LIMIT 1 (sekaligus memuat relasi mapel & Mapel)
 	// .Error mengecek apakah query tersebut menghasilkan error
 	if err := models.DB.First(&mapel, id).Error; err != nil {
 		switch err { // Mengecek jenis error yang terjadi
@@ -78,30 +78,34 @@ func Update(c *gin.Context){
 }
 
 func Delete(c *gin.Context){
-	var mapel models.Mapel
+var mapel models.Mapel
 
-// Catatan: Karena di main.go rutenya memakai ':id' (/api/nilai/delete/:id), cara ini mewajibkan kamu tetap mengirim JSON body {"id": 1} di Postman
-	var input struct {
-		Id json.Number // json.Number memungkinkan input ID diterima baik berupa angka (1) maupun string ("1")
-	}
+	id := c.Param("id")
 
-	// Membaca JSON body {"id": ...} ke dalam variabel 'input'
-	if err := c.ShouldBindJSON(&input); err != nil {
-		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"message": err.Error()})
+	result := models.DB.Delete(&mapel, id)
+
+	// 1. Cek jika terjadi error dari MySQL (misal Foreign Key Constraint Error 1451)
+	if result.Error != nil {
+		if strings.Contains(result.Error.Error(), "1451") || strings.Contains(result.Error.Error(), "foreign key") {
+			c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{
+				"message": "mapel tidak dapat dihapus karena masih memiliki data nilai!",
+			})
+			return
+		}
+
+		c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{
+			"message": "Terjadi kesalahan server: " + result.Error.Error(),
+		})
 		return
 	}
 
-	id, _ := input.Id.Int64() // Mengonversi tipe json.Number menjadi angka bulat int64 (tanda '_' mengabaikan nilai error konversi)
-
-	// Delete(&nilai, id) = DELETE FROM nilais WHERE id = ?
-	// Jika RowsAffected == 0 (ID tidak ditemukan di tabel), kirim pesan gagal
-	if models.DB.Delete(&mapel, id).RowsAffected == 0 {
-		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"message": "tidak dapat menghapus data"})
+	// 2. Cek jika ID mapel memang tidak ditemukan
+	if result.RowsAffected == 0 {
+		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{
+			"message": "Data mapel tidak ditemukan",
+		})
 		return
 	}
 
-	// Mengirim pesan sukses jika data berhasil terhapus
-	c.JSON(http.StatusOK, gin.H{"message": "data berhasil dihapus"})
-
-
+	c.JSON(http.StatusOK, gin.H{"message": "Data mapel berhasil dihapus"})
 }
