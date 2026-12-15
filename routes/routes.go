@@ -1,35 +1,49 @@
 package routes
 
-import(
+import (
+	"github.com/RESKY753/golang_api/controller/authcontroller"
 	"github.com/RESKY753/golang_api/controller/mapelcontroller"
 	"github.com/RESKY753/golang_api/controller/nilaicontroller"
-	"github.com/RESKY753/golang_api/controller/siswacontroller"
+	"github.com/RESKY753/golang_api/controller/usercontroller"
+	"github.com/RESKY753/golang_api/middleware"
 	"github.com/gin-gonic/gin"
 )
 
-func  SetupRoutes(r *gin.Engine){
-	api := r.Group("/api") // /api sudah otomatis terpanggil dengan api.
+// SetupRoutes mengatur seluruh daftar URL endpoint yang tersedia pada server Gin
+func SetupRoutes(r *gin.Engine) {
+	// Mengelompokkan semua endpoint di bawah awalan URL "/api"
+	api := r.Group("/api")
 	{
+		// Rute Publik: Boleh diakses siapa saja tanpa perlu membawa token JWT
+		api.POST("/register", authcontroller.Register)
+		api.POST("/login", authcontroller.Login)
 
-	// ================nilai=================
-	api.GET("/nilai", nilaicontroller.Index)
-	api.POST("/nilai/create", nilaicontroller.Create)
-	api.GET("/nilai/edit/:id", nilaicontroller.Edit)
-	api.PUT("/nilai/update/:id", nilaicontroller.Update)
-	api.DELETE("/nilai/delete/:id", nilaicontroller.Delete)
+		// Membuat sub-grup rute yang wajib melewati pengecekan token
+		protected := api.Group("/")
+		// Memasang AuthMiddleware sebagai satpam untuk seluruh rute di dalam grup "protected"
+		protected.Use(middleware.AuthMiddleware())
+		{
+			// Endpoint manajemen akun Guru & Siswa
+			protected.GET("/users", usercontroller.Index)
+			protected.POST("/user/create", usercontroller.Create)
+			protected.GET("user/edit/:id", usercontroller.Edit)
+			protected.PUT("user/update/:id", usercontroller.Update)
+			protected.DELETE("/users/delete/:id", usercontroller.Delete)
 
-	// ========================mapel==========================
-	api.GET("/mapel", mapelcontroller.Index)
-	api.POST("/mapel/create", mapelcontroller.Create)
-	api.GET("/mapel/edit/:id", mapelcontroller.Edit)
-	api.PUT("/mapel/update/:id", mapelcontroller.Update)
-	api.DELETE("/mapel/delete/:id", mapelcontroller.Delete)
+			// Endpoint manajemen Nilai Akademik
+			protected.GET("/nilai", nilaicontroller.Index)
+			protected.GET("/nilaisaya", nilaicontroller.NilaiSaya)
+			protected.POST("/nilai/create", nilaicontroller.Create)
+			protected.GET("/nilai/edit/:id", nilaicontroller.Edit)
+			protected.PUT("/nilai/update/:id", nilaicontroller.Update)
+			protected.DELETE("/nilai/delete/:id", nilaicontroller.Delete)
 
-	// ==========================siswa===========================
-	api.GET("/siswa", siswacontroller.Index)
-	api.POST("/siswa/create", siswacontroller.Create)
-	api.GET("/siswa/edit/:id", siswacontroller.Edit)
-	api.PUT("/siswa/update/:id", siswacontroller.Update)
-	api.DELETE("/siswa/delete/:id", siswacontroller.Delete)
+			// Endpoint manajemen Mata Pelajaran
+			protected.GET("/mapel", mapelcontroller.Index)
+			protected.POST("/mapel/create", mapelcontroller.Create)
+			protected.GET("/mapel/edit/:id", mapelcontroller.Edit)
+			protected.PUT("/mapel/update/:id", mapelcontroller.Update)
+			protected.DELETE("/mapel/delete/:id", mapelcontroller.Delete)
+		}
 	}
 }

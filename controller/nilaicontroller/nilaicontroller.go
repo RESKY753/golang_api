@@ -15,10 +15,30 @@ func Index(c *gin.Context) { // Parameter 'c' berisi semua informasi request mas
 
 	// Preload("Siswa") & Preload("Mapel") = JOIN ke tabel siswa & mapel (mirip Nilai::with(['siswa', 'mapel']) di Laravel)
 	// Find(&nilai) = SELECT * FROM nilais, lalu hasilnya diisikan ke alamat memori variabel 'nilai' (&)
-	models.DB.Preload("Siswa").Preload("Mapel").Find(&nilai)
+	models.DB.Preload("User").Preload("Mapel").Find(&nilai)
 
 	// Mengirim response berstatus 200 OK dengan format JSON berisi kunci "nilai"
 	c.JSON(http.StatusOK, gin.H{"nilai": nilai})
+}
+
+func NilaiSaya(c *gin.Context){
+	var nilai []models.Nilai
+
+	// Siapkan query dasar dengan Preload relasi User dan Mapel
+	query := models.DB.Preload("User").Preload("Mapel")
+
+	// Cek apakah ada query parameter ?user_id=... di URL (dikirim dari Laravel nilaiSaya)
+	if userID := c.Query("user_id"); userID != "" {
+		query = query.Where("user_id = ?", userID)
+	}
+
+	// Eksekusi query ke database
+	query.Find(&nilai)
+
+	// Kembalikan hasil dalam format JSON
+	c.JSON(http.StatusOK, gin.H{"nilai": &nilai})
+
+
 }
 
 // Create: Menyimpan data nilai baru (POST /api/nilai/create)
@@ -53,7 +73,7 @@ func Edit(c *gin.Context) {
 
 	// First(&nilai, id) = SELECT * FROM nilais WHERE id = 5 LIMIT 1 (sekaligus memuat relasi Siswa & Mapel)
 	// .Error mengecek apakah query tersebut menghasilkan error
-	if err := models.DB.Preload("Siswa").Preload("Mapel").First(&nilai, id).Error; err != nil {
+	if err := models.DB.Preload("User").Preload("Mapel").First(&nilai, id).Error; err != nil {
 		switch err { // Mengecek jenis error yang terjadi
 		case gorm.ErrRecordNotFound: // Jika errornya karena data dengan ID tersebut memang tidak ada di database
 			c.AbortWithStatusJSON(http.StatusNotFound, gin.H{"message": "Data tidak ditemukan"}) // Kirim status 404 Not Found
